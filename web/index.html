@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobAgent · AI求职Agent</title>
+<style>
+  :root{--bg:#0f1220;--card:#1a1e33;--line:#2b3050;--text:#eef0ff;--muted:#9aa3c7;
+        --accent:#6c7bff;--accent2:#00c2a8;--warn:#ffb020;--bad:#ff5c7a;--good:#2ee6a8}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1000px 500px at 20% -10%,#2a2f5e,transparent),var(--bg);color:var(--text)}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 60px}
+  h1{font-size:34px;margin:0} h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin:8px 0 24px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  label{font-size:13px;color:var(--muted);display:block;margin:0 0 6px}
+  textarea,input{width:100%;background:#12152a;border:1px solid var(--line);border-radius:10px;
+    color:var(--text);padding:10px;font-size:14px;resize:vertical}
+  textarea{min-height:150px} .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;font-size:16px;cursor:pointer;
+    color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent2));font-weight:600}
+  button:hover{opacity:.92} .result{margin-top:16px;display:none}
+  .score{font-size:56px;font-weight:800;line-height:1} .level{font-size:18px;margin-left:10px}
+  .bar{height:10px;background:#12152a;border-radius:99px;overflow:hidden;margin:12px 0}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .6s}
+  .tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;margin:2px 4px 2px 0;
+    background:#232850;border:1px solid var(--line)} .tag.good{color:var(--good)} .tag.bad{color:var(--bad)}
+  .tag.warn{color:var(--warn)} h3{margin:18px 0 8px;font-size:15px} p,li{color:#d6daF5;line-height:1.7;font-size:14px}
+  .greeting{background:#12152a;border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap}
+  .muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Job<span>Agent</span> · AI求职Agent</h1>
+  <p class="sub">粘贴简历与岗位描述，立刻得到可解释匹配分、远程类型判断、风险筛查、HR确认问题和打招呼文案。也可以作为 MCP Server 被 Claude / Cursor 直接调用。</p>
+  <div class="grid">
+    <div class="card">
+      <label>我的简历</label>
+      <textarea id="resume">2028届计算机科学与技术本科在读。熟悉 Python、FastAPI、Java、Spring Boot、MySQL、Git、Docker；做过微信小程序和AI岗位匹配助手个人项目，了解大模型、Agent、MCP、RAG、Prompt，能用AI编程工具独立完成需求拆解、开发与测试。</textarea>
+      <div class="row">
+        <div><label>公司</label><input id="company" placeholder="如：示例科技"></div>
+        <div><label>岗位</label><input id="role" placeholder="如：AI应用开发实习生"></div>
+      </div>
+    </div>
+    <div class="card">
+      <label>岗位描述（JD）</label>
+      <textarea id="job">AI应用开发实习生，远程居家办公，接受2028届提前实习，可转正。负责大模型应用与Agent工具开发，熟悉Python、FastAPI，了解MCP、RAG和Prompt工程，有AI编程工具使用经验优先。薪资200-300元/天，双休。</textarea>
+      <button onclick="analyze()">开始分析</button>
+      <p class="muted">试试把JD换成带“培训费/驻场/远程面试”的版本，看风险筛查如何拦截。</p>
+    </div>
+  </div>
+  <div class="card result" id="result"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function analyze(){
+  const r=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({resume_text:$("resume").value,job_text:$("job").value,
+      company:$("company").value,role:$("role").value})});
+  const d=await r.json(); const box=$("result"); box.style.display="block";
+  const tags=(arr,cls)=>arr.map(x=>`<span class="tag ${cls}">${esc(x)}</span>`).join("")||'<span class="muted">无</span>';
+  const skills=o=>Object.entries(o).map(([g,t])=>`<span class="tag">${esc(g)}：${esc(t.join("、"))}</span>`).join("")||'<span class="muted">无</span>';
+  box.innerHTML=`
+    <div><span class="score">${d.score}</span><span class="level">${esc(d.level)}</span>
+      <span class="tag warn">远程类型：${esc(d.job_profile.remote_type)}</span>
+      ${d.job_profile.salary?`<span class="tag">薪资：${esc(d.job_profile.salary)}</span>`:""}</div>
+    <div class="bar"><i style="width:${d.score}%"></i></div>
+    <p class="muted">分数构成：${Object.entries(d.score_breakdown).map(([k,v])=>`${k} ${v>0?"+":""}${v}`).join(" · ")}</p>
+    <p>${esc(d.summary)}</p>
+    <h3>命中技能</h3>${skills(d.matched_skills)}
+    <h3>技能缺口</h3>${skills(d.missing_skills)}
+    <h3>正向信号</h3>${tags(d.positive_signals,"good")}
+    <h3>风险信号</h3>${d.risk_signals.length?d.risk_signals.map(x=>
+      `<p><span class="tag bad">${esc(x.name)} -${x.penalty}分</span> ${esc(x.advice)}</p>`).join(""):'<p class="muted">未发现明显风险。</p>'}
+    <h3>简历优化建议</h3><ul>${d.resume_suggestions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <h3>建议向HR确认</h3><ul>${d.questions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <h3>打招呼文案</h3><div class="greeting">${esc(d.greeting)}</div>`;
+  box.scrollIntoView({behavior:"smooth"});
+}
+</script>
+</body>
+</html>

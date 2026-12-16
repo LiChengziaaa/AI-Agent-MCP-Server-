@@ -1,0 +1,1 @@
+2028届计算机科学与技术本科在读。熟悉 Python、FastAPI、Java、Spring Boot、MySQL、Redis、Git、Docker、Linux；做过微信小程序和AI岗位匹配助手个人项目，了解大模型、Agent、MCP、RAG、Prompt 工程，能用 AI 编程工具独立完成需求拆解、开发与测试，寻找远程 AI 应用开发实习。
